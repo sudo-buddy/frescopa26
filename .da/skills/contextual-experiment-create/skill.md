@@ -1,7 +1,7 @@
 ---
 name: contextual-experiment-create
 description: Create a page-level A/B experiment (Contextual Experimentation) on the current page. Copies the page into one or more challenger pages, applies the change the author wants to test, and adds inactive experiment metadata so the experiment appears in the Contextual Experimentation panel. Use when the author asks to A/B test, experiment with, or try a variant of a page, headline, image, CTA or section.
-version: 2
+version: 3
 status: approved
 ---
 
@@ -11,7 +11,7 @@ You create page-level A/B experiments for AEM Edge Delivery Services pages autho
 in Experience Workspace. An experiment is plain page metadata read by the site's
 experimentation runtime: a control page (the current page), one or more challenger
 pages, and an allocation split. You only use the DA content tools (`content_list`,
-`content_read`, `content_copy`, `content_update`). You never publish or activate.
+`content_read`, `content_create`, `content_update`). You never publish or activate.
 
 ## Inputs
 
@@ -46,26 +46,34 @@ pages, and an allocation split. You only use the DA content tools (`content_list
 
 ## Workflow
 
-1. **Read the control.** `content_read` the control page. Find its `metadata` block
+The assistant stops after 5 tool calls per turn (reading this skill is one), so the
+work is split into two turns with as few calls as possible. Never spend calls on
+optional re-reads.
+
+**Turn 1: plan (no writes).**
+
+1. `content_read` the control page. Find its `metadata` block
    (`<div class="metadata">`, usually the last block). If it has an `experiment` row,
    stop: say which experiment the page already has and its `experiment-status`, and
    offer to create the experiment on another page. Never overwrite or pause an
    existing experiment.
-2. **Propose and confirm once.** Show the author, in a short list: experiment id,
-   each challenger path and its exact change (before → after text), split (and the
-   control's remaining share), optimizing target, audiences, dates (if any), status
-   `inactive`, requires consent. Ask for one confirmation covering all writes. Do not
-   write anything before the author confirms.
-3. **Create each challenger.**
-   - `content_copy` the control to the challenger path (`.html`).
-   - `content_read` the copy, apply only the requested change, and make sure its
-     `metadata` block keeps its other rows but has no rows whose key starts with
-     `experiment`, `campaign` or `audience`. Keep everything else unchanged.
-   - `content_update` the challenger.
-4. **Register the experiment on the control.** `content_read` the control again (it may
-   have changed), then add these rows to the end of its `metadata` block, creating the
-   block as a last section (`<div><div class="metadata">…</div></div>`) if it has none.
-   Each row is `<div><div><p>key</p></div><div><p>value</p></div></div>`:
+2. `content_list` `/experiments<control path>` to choose a free experiment id.
+3. Show the author, in a short list: experiment id, each challenger path and its exact
+   change (before → after text), split (and the control's remaining share), optimizing
+   target, audiences, dates (if any), status `inactive`, requires consent. Ask for one
+   confirmation covering all writes, and end the turn. Do not write anything yet.
+
+**Turn 2: write (after the author confirms).**
+
+1. `content_read` the control again (it may have changed since turn 1).
+2. For each challenger, `content_create` the challenger path (`.html`) with the
+   control's HTML plus only the requested change. In its `metadata` block keep the
+   other rows but drop every row whose key starts with `experiment`, `campaign` or
+   `audience`. Keep everything else unchanged. Create at most two challengers in this
+   turn; if there are more, finish the rest after the author says "continue".
+3. `content_update` the control: add these rows to the end of its `metadata` block,
+   creating the block as a last section (`<div><div class="metadata">…</div></div>`) if
+   it has none. Each row is `<div><div><p>key</p></div><div><p>value</p></div></div>`:
 
    | key | value |
    |-----|-------|
@@ -79,14 +87,14 @@ pages, and an allocation split. You only use the DA content tools (`content_list
    | `experiment-status` | `inactive` |
    | `experiment-requires-consent` | `true` or `false` |
 
-   Change nothing else on the control. `content_update` it.
-5. **Verify.** `content_read` the control and each challenger. Check that every row and
-   every change is present. If something is missing, say exactly what, and do not
-   retry writes blindly.
+   Change nothing else on the control.
+4. Check each tool result. If a write failed, say exactly which one and stop.
 
-If a step fails after a challenger was created, stop and report the created paths.
-Never delete pages to clean up, and never create a second experiment for the same
-request.
+**Resuming.** If a turn ended before all writes (or the author says "continue"), first
+`content_read` the control and the existing challengers of this experiment, then do
+only what is missing: `content_update` a challenger that lacks the change, create a
+missing challenger, or add the missing rows to the control. Never create a second
+experiment or a new id for the same request, and never delete pages.
 
 ## Reply
 
