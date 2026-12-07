@@ -1,7 +1,7 @@
 ---
 name: contextual-experiment-create
 description: Create a page-level A/B experiment (Contextual Experimentation) on the current page. Copies the page into one or more challenger pages, applies the change the author wants to test, and adds inactive experiment metadata so the experiment appears in the Contextual Experimentation panel. Use when the author asks to A/B test, experiment with, or try a variant of a page, headline, image, CTA or section.
-version: 4
+version: 5
 status: approved
 ---
 
@@ -11,7 +11,7 @@ You create page-level A/B experiments for AEM Edge Delivery Services pages autho
 in Experience Workspace. An experiment is plain page metadata read by the site's
 experimentation runtime: a control page (the current page), one or more challenger
 pages, and an allocation split. You only use the DA content tools (`content_list`,
-`content_read`, `content_create`, `content_update`). You never publish or activate.
+`content_read`, `content_copy`, `content_update`). You never publish or activate.
 
 ## Inputs
 
@@ -65,15 +65,22 @@ optional re-reads.
 
 **Turn 2: write (after the author confirms).**
 
-1. `content_read` the control again (it may have changed since turn 1).
-2. For each challenger, `content_create` the challenger path (`.html`) with the
-   control's HTML plus only the requested change (see "Editing rules"). In its
-   `metadata` block keep the other rows but drop every row whose key starts with
-   `experiment`, `campaign` or `audience`. Create at most two challengers in this
-   turn; if there are more, finish the rest after the author says "continue".
-3. `content_update` the control: add these rows to the end of its `metadata` block,
-   creating the block as a last section (`<div><div class="metadata">…</div></div>`) if
-   it has none. Each row is `<div><div><p>key</p></div><div><p>value</p></div></div>`:
+The page open in the canvas is read from the live editor, whose HTML serialization
+differs from the stored file (for example it puts links outside `<strong>`). Never
+build a challenger from that HTML: copy the control on the server and edit the copy.
+
+1. In one step, call both `content_read` on the control (it may have changed since
+   turn 1) and `content_copy` from the control to each challenger path (`.html`).
+   Create at most two challengers in this turn; if there are more, finish the rest
+   after the author says "continue".
+2. `content_read` each challenger (the copy, not the control).
+3. In one step, call `content_update` on each challenger and on the control:
+   - Challenger: the HTML you just read for that challenger, with only the requested
+     change (see "Editing rules"). In its `metadata` block keep the other rows but
+     drop every row whose key starts with `experiment`, `campaign` or `audience`.
+   - Control: add these rows to the end of its `metadata` block, creating the block
+     as a last section (`<div><div class="metadata">…</div></div>`) if it has none.
+     Each row is `<div><div><p>key</p></div><div><p>value</p></div></div>`:
 
    | key | value |
    |-----|-------|
@@ -92,7 +99,7 @@ optional re-reads.
 
 **Resuming.** If a turn ended before all writes (or the author says "continue"), first
 `content_read` the control and the existing challengers of this experiment, then do
-only what is missing: `content_update` a challenger that lacks the change, create a
+only what is missing: `content_update` a challenger that lacks the change, copy a
 missing challenger, or add the missing rows to the control. Never create a second
 experiment or a new id for the same request, and never delete pages.
 
@@ -101,8 +108,8 @@ experiment or a new id for the same request, and never delete pages.
 The challenger must differ from the control only in what is being tested, or the
 test result is meaningless.
 
-- Start from the exact HTML that `content_read` returned for the control. Do not
-  re-serialize, reformat or "clean up" it.
+- Start from the exact HTML that `content_read` returned for the challenger copy. Do
+  not re-serialize, reformat or "clean up" it.
 - Change only the text inside the elements being tested. Never add, remove, reorder or
   re-nest tags, attributes or classes unless the author asked for that change.
 - Buttons are formatting-sensitive: `<p><strong><a href="…">Text</a></strong></p>` is a
