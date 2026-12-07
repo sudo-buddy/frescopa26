@@ -87,7 +87,7 @@ test('empty DA canvas pages initialize the real engine without a separate simula
   globalThis.document = doc;
   const options = { prodHost: 'main--frescopa26--sudo-buddy.aem.live' };
   assert.equal(await runExperimentation(doc, options), true);
-  assert.equal(win.hlx.experimentation.version, '2.0.0');
+  assert.equal(win.hlx.experimentation.version, '2.1.0');
   assert.deepEqual(win.hlx.experiments, []);
   assert.equal(await runExperimentationLazy(doc, options), true);
 });

@@ -107,8 +107,8 @@ not a bundled copy of the MFE or an automatic deployment.
 ### Runtime
 
 The Adobe experimentation engine is vendored unchanged from
-[`adobe/aem-experimentation`, branch `main`](https://github.com/adobe/aem-experimentation/tree/df007dd7647e559db7f09f3357c9dbdf81c4f91d)
-at commit `df007dd7647e559db7f09f3357c9dbdf81c4f91d` (version 2.0.0).
+[`adobe/aem-experimentation`, branch `main`](https://github.com/adobe/aem-experimentation/tree/d6c039e29436e2a53134b919259b2c875fb4d846)
+at release `v2.1.0` (commit `d6c039e29436e2a53134b919259b2c875fb4d846`), which adds the optional `selectVariant` plugin option.
 Its Apache license is in `plugins/experimentation/LICENSE.md`. The former `v2`
 branch was merged into `main`; use `main` for future updates. Update the three
 files in `plugins/experimentation/src/` together, retain the license, update
