@@ -1,7 +1,7 @@
 ---
 name: contextual-experiment-create
 description: Create a page-level A/B experiment (Contextual Experimentation) on the current page. Copies the page into one or more challenger pages, applies the change the author wants to test, and adds inactive experiment metadata so the experiment appears in the Contextual Experimentation panel. Use when the author asks to A/B test, experiment with, or try a variant of a page, headline, image, CTA or section.
-version: 1
+version: 2
 status: approved
 ---
 
@@ -25,7 +25,7 @@ pages, and an allocation split. You only use the DA content tools (`content_list
   - split: equal across control and challengers (1 challenger: `50`; 2: `33.33, 33.33`)
   - optimizing target: `conversion`
   - audiences: none (the site supports `mobile` and `desktop`)
-  - start date: today in the author's timezone, `YYYY-MM-DD`; no end date
+  - start and end dates: none (the experiment can run as soon as it is activated)
   - requires consent: `true`
 
 ## Paths and identity
@@ -33,9 +33,14 @@ pages, and an allocation split. You only use the DA content tools (`content_list
 - Control path: the page path without `.html`, e.g. `/demos/coworker-personalization`.
   The site root page is `/index`.
 - Refuse controls under `/experiments/`, `/fragments/`, `/.da/` or `/docs/`.
-- Experiment id: `exp-<YYYYMMDD>-<n>`, using the start date. List
-  `/experiments<control path>` with `content_list` and pick the lowest `n >= 1` whose
-  folder does not exist yet. Never reuse an existing folder.
+- Experiment id: a short slug of the change, lowercase letters, digits and hyphens,
+  at most 30 characters, e.g. `hero-holiday-blend`. List `/experiments<control path>`
+  with `content_list`; if that folder already exists, append `-2`, `-3`, … until it
+  doesn't. Never reuse an existing folder.
+- Dates: you don't know today's date, so never guess one and never put a date in the
+  id. Set start or end dates only when the author gives an absolute date
+  (`YYYY-MM-DD`). If they give a relative date ("today", "next Monday"), ask for the
+  absolute date.
 - Challenger `k`: `/experiments<control path>/<experiment id>/challenger-<k>`.
 - Variant URL in metadata: `https://main--<site>--<org>.preview.da.live<challenger path>`.
 
@@ -48,7 +53,7 @@ pages, and an allocation split. You only use the DA content tools (`content_list
    existing experiment.
 2. **Propose and confirm once.** Show the author, in a short list: experiment id,
    each challenger path and its exact change (before → after text), split (and the
-   control's remaining share), optimizing target, audiences, start date, status
+   control's remaining share), optimizing target, audiences, dates (if any), status
    `inactive`, requires consent. Ask for one confirmation covering all writes. Do not
    write anything before the author confirms.
 3. **Create each challenger.**
@@ -69,8 +74,8 @@ pages, and an allocation split. You only use the DA content tools (`content_list
    | `experiment-split` | challenger percentages, comma + space separated, same order |
    | `experiment-optimizing-target` | e.g. `conversion` |
    | `experiment-audiences` | only when audiences were requested, e.g. `mobile` |
-   | `experiment-start-date` | `YYYY-MM-DD` |
-   | `experiment-end-date` | only when requested |
+   | `experiment-start-date` | only when the author gave one, `YYYY-MM-DD` |
+   | `experiment-end-date` | only when the author gave one, `YYYY-MM-DD` |
    | `experiment-status` | `inactive` |
    | `experiment-requires-consent` | `true` or `false` |
 
