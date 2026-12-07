@@ -104,6 +104,33 @@ repository, copy the skill directory and port the integration files it lists,
 preserving their licenses and adapting the site context. The skill is guidance,
 not a bundled copy of the MFE or an automatic deployment.
 
+### Create experiments with Coworker in Experience Workspace
+
+Authors can ask the Experience Workspace assistant (Adobe Coworker) to create an
+experiment, for example: *Create an A/B experiment on this page that tests this
+change: hero headline "Meet the Frescopa Holiday Blend"*. The
+[`contextual-experiment-create` skill](.da/skills/contextual-experiment-create/skill.md)
+guides it:
+
+1. It reads the open page, checks it has no experiment yet, and proposes the
+   experiment id, challenger change, split and status. Nothing is written until the
+   author confirms.
+2. It copies the page to `/experiments/<page>/<id>/challenger-1`, applies only the
+   requested change, and adds `experiment*` rows to the page metadata with
+   `experiment-status` `inactive`. Experience Workspace asks the author to approve
+   each write.
+3. The experiment then appears under **Panels → Contextual Experimentation**, ready to
+   review and activate there. The skill never previews, publishes or activates.
+
+The assistant reads skills from DA, not from this repository. After changing the
+skill, upload it to `.da/skills/contextual-experiment-create/skill.md` in the site's
+DA content. The site config also has a `skills` row (for the `/` menu) and a
+`prompts` row ("Create an A/B experiment", shown on the assistant's welcome screen).
+
+The skill keeps each turn within the assistant's 5-tool-step budget. It also builds
+challengers with `content_copy`, because `content_read` returns the page open in the
+canvas from the live editor, whose HTML nests links outside `<strong>`.
+
 ### Runtime
 
 The Adobe experimentation engine is vendored unchanged from
