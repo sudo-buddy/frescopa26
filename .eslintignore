@@ -7,3 +7,4 @@ scripts/__dropins__
 scripts/commerce-events-collector.js
 scripts/commerce-events-sdk.js
 plugins/experimentation/
+plugins/martech/

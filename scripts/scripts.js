@@ -25,6 +25,7 @@ import {
   runExperimentation,
   runExperimentationLazy,
 } from './experiment-loader.js';
+import hasConsent from './consent.js';
 
 if (window.trustedTypes && window.trustedTypes.createPolicy) {
   const innerTT = window.trustedTypes.createPolicy('tt-inner', {
@@ -369,6 +370,50 @@ const experimentationConfig = {
 let commerceReady = false;
 let experimentationReady = false;
 
+// Adobe Experience Platform Web SDK (Alloy) datastream with Adobe Target enabled.
+const TARGET_CONFIG = {
+  datastreamId: 'd3abdd59-2bee-4cb4-a7c9-c9a8de5ddc0c',
+  orgId: '908936ED5D35CC220A495CD4@AdobeOrg',
+};
+
+/**
+ * Starts Adobe Target decisioning for the page's Offer Management slots, if any.
+ * @param {Element} main The decorated main element
+ * @returns {Promise<{hasSlots: Function, settled: Promise}|null>}
+ */
+async function startTargetOffers(main) {
+  if (isAuthorPreview(window.location.href, window.parent !== window)) return null;
+  if (!main.querySelector('[class*="offer-mgmt-"], [data-om-mbox]')) return null;
+  const { startTargetOffers: start, hasSlots } = await import('./target-offers.js');
+  const settled = start(main, {
+    loadSdk: async () => {
+      // The stand-in CMP records a single accept/decline decision.
+      if (!hasConsent()) return null;
+      // eslint-disable-next-line import/no-relative-packages
+      const martech = await import('../plugins/martech/src/index.js');
+      await martech.initMartech(TARGET_CONFIG, {
+        personalization: true,
+        analytics: false,
+        dataLayer: false,
+        trackPageView: false,
+      });
+      await martech.updateUserConsent({ collect: true, personalize: true, share: true });
+      return martech;
+    },
+    origins: [
+      'https://main--frescopa26--sudo-buddy.aem.live',
+      'https://main--frescopa26--sudo-buddy.aem.page',
+      window.location.origin,
+    ],
+    loadFragment: async (path) => {
+      // eslint-disable-next-line import/no-cycle
+      const { loadFragment } = await import('../blocks/fragment/fragment.js');
+      return loadFragment(path);
+    },
+  });
+  return { hasSlots, settled };
+}
+
 /**
  * Loads everything needed to get to LCP.
  * @param {Element} doc The container element
@@ -389,6 +434,7 @@ async function loadEager(doc) {
       }
     }
     decorateMain(main);
+    const offers = await startTargetOffers(main).catch(() => null);
     // Only commerce pages need a working config; other pages keep rendering without it.
     if (commerceReady) {
       try {
@@ -402,7 +448,11 @@ async function loadEager(doc) {
       loadErrorPage(418);
     }
     document.body.classList.add('appear');
-    await loadSection(main.querySelector('.section'), waitForFirstImage);
+    await loadSection(main.querySelector('.section'), (section) => Promise.all([
+      waitForFirstImage(section),
+      // a variant swapped into the first section brings its own LCP image
+      offers?.hasSlots(section) ? offers.settled.then(() => waitForFirstImage(section)) : null,
+    ]));
   }
 
   try {
