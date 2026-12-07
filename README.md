@@ -184,3 +184,36 @@ npm run lint
 npx eslint tests/scripts/experimentation.test.mjs tests/scripts/quick-edit.test.mjs
 npx stylelint "tools/plugins/contextual-experimentation/*.css"
 ```
+
+## Adobe Target offers
+
+Blocks can be personalized with Adobe Target through Offer Management slots. In
+DA, add a slot option to the block name, for example `Hero (offer-mgmt-14ff25b6)`.
+The option must be `offer-mgmt-` followed by exactly 8 lowercase hex characters.
+That value is the Target decision scope (mbox).
+
+On pages with a slot, `scripts/target-offers.js` asks Target for decisions through
+the Adobe Experience Platform Web SDK (`plugins/martech`, vendored from
+[`adobe-rnd/aem-martech`](https://github.com/adobe-rnd/aem-martech) with
+`git subtree`). Target answers with a JSON offer that points to content:
+
+| Offer | Result |
+|-------|--------|
+| `{"type":"om-eds-fragment","version":1,"url":"<page on this site>"}` | The first section of that page replaces the slot block |
+| `{"type":"om-eds-default","version":1}` | The authored block stays |
+| Anything else, an error, or no answer within 1 s (5 s below the first section) | The authored block stays |
+
+- The SDK loads only after consent. The stand-in CMP (`scripts/consent.js`)
+  declines by default; use `?consent=accept` to test.
+- Offer URLs must use this site's `.aem.page` or `.aem.live` origin, or the page's
+  own origin. The path is fetched from the page's origin.
+- Displays are reported to Target when the shown content scrolls into view.
+- Nothing runs in DA author previews, or on pages without slots.
+- The datastream and IMS organization are in `TARGET_CONFIG` in `scripts/scripts.js`.
+
+Demo: `/demos/coworker-personalization` (hero slot `offer-mgmt-14ff25b6`), with the
+variant `/demos/coworker-personalization/variants/hero-holiday`.
+
+```sh
+node --test tests/scripts/target-offers.test.mjs
+```
