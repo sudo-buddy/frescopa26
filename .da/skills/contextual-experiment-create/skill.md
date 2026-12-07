@@ -1,7 +1,7 @@
 ---
 name: contextual-experiment-create
 description: Create a page-level A/B experiment (Contextual Experimentation) on the current page. Copies the page into one or more challenger pages, applies the change the author wants to test, and adds inactive experiment metadata so the experiment appears in the Contextual Experimentation panel. Use when the author asks to A/B test, experiment with, or try a variant of a page, headline, image, CTA or section.
-version: 3
+version: 4
 status: approved
 ---
 
@@ -67,9 +67,9 @@ optional re-reads.
 
 1. `content_read` the control again (it may have changed since turn 1).
 2. For each challenger, `content_create` the challenger path (`.html`) with the
-   control's HTML plus only the requested change. In its `metadata` block keep the
-   other rows but drop every row whose key starts with `experiment`, `campaign` or
-   `audience`. Keep everything else unchanged. Create at most two challengers in this
+   control's HTML plus only the requested change (see "Editing rules"). In its
+   `metadata` block keep the other rows but drop every row whose key starts with
+   `experiment`, `campaign` or `audience`. Create at most two challengers in this
    turn; if there are more, finish the rest after the author says "continue".
 3. `content_update` the control: add these rows to the end of its `metadata` block,
    creating the block as a last section (`<div><div class="metadata">…</div></div>`) if
@@ -95,6 +95,21 @@ optional re-reads.
 only what is missing: `content_update` a challenger that lacks the change, create a
 missing challenger, or add the missing rows to the control. Never create a second
 experiment or a new id for the same request, and never delete pages.
+
+## Editing rules
+
+The challenger must differ from the control only in what is being tested, or the
+test result is meaningless.
+
+- Start from the exact HTML that `content_read` returned for the control. Do not
+  re-serialize, reformat or "clean up" it.
+- Change only the text inside the elements being tested. Never add, remove, reorder or
+  re-nest tags, attributes or classes unless the author asked for that change.
+- Buttons are formatting-sensitive: `<p><strong><a href="…">Text</a></strong></p>` is a
+  primary button and `<p><em><a href="…">Text</a></em></p>` a secondary one. To change
+  a button's label, replace only `Text`. `<a><strong>Text</strong></a>` renders as a
+  plain link, so never swap the nesting.
+- Leave every other heading, paragraph, link, image and block exactly as it is.
 
 ## Reply
 
