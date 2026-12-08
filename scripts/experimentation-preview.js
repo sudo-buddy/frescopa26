@@ -1,4 +1,5 @@
 import createPreviewChannel, { BRIDGE_MESSAGE } from './experimentation-channel.js';
+import { detectActivityScopes, resolveSelectorLabels } from './offer-management-preview.js';
 
 export function getExperimentConfig(namespace, prodHost) {
   return JSON.parse(JSON.stringify({
@@ -52,6 +53,12 @@ export default function connectAuthorPreview({ prodHost }) {
       } else if (action === 'clear') {
         clearHighlight();
         result = true;
+      } else if (action === 'om-scopes' || action === 'om-labels') {
+        const selectors = Array.isArray(event.data.selectors) ? event.data.selectors : [];
+        result = action === 'om-scopes'
+          ? detectActivityScopes(document, selectors, Array.isArray(event.data.mboxNames)
+            ? event.data.mboxNames : [])
+          : resolveSelectorLabels(document, selectors);
       } else return;
       channel.postMessage({
         type: BRIDGE_MESSAGE, response: true, requestId, result,
