@@ -1,7 +1,9 @@
 /* eslint-env es2021 */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fragmentPath, parseOffer, SLOT_TOKEN } from '../../scripts/target-offers.js';
+import {
+  fragmentPath, isQaPreview, parseOffer, SLOT_TOKEN,
+} from '../../scripts/target-offers.js';
 import hasConsent from '../../scripts/consent.js';
 
 const LIVE = 'https://main--frescopa26--sudo-buddy.aem.live';
@@ -57,4 +59,10 @@ test('consent is declined unless the visitor accepted', () => {
   assert.equal(hasConsent(`${PAGE}?consent=accept`), true);
   assert.equal(hasConsent(`${PAGE}?consent=YES`), true);
   assert.equal(hasConsent(`${PAGE}?consent=decline`), false);
+});
+
+test('Target QA preview links are recognized by their preview token', () => {
+  assert.ok(isQaPreview(`${PAGE}/demos/p?at_preview_token=abc&at_preview_index=1_1`));
+  assert.equal(isQaPreview(`${PAGE}/demos/p?consent=accept`), false);
+  assert.equal(isQaPreview('not a url'), false);
 });

@@ -375,6 +375,7 @@ const TARGET_CONFIG = {
   datastreamId: 'd3abdd59-2bee-4cb4-a7c9-c9a8de5ddc0c',
   orgId: '908936ED5D35CC220A495CD4@AdobeOrg',
 };
+const QA_PREVIEW_TIMEOUT = 5000;
 
 /**
  * Starts Adobe Target decisioning for the page's Offer Management slots, if any.
@@ -384,11 +385,15 @@ const TARGET_CONFIG = {
 async function startTargetOffers(main) {
   if (isAuthorPreview(window.location.href, window.parent !== window)) return null;
   if (!main.querySelector('[class*="offer-mgmt-"], [data-om-mbox]')) return null;
-  const { startTargetOffers: start, hasSlots } = await import('./target-offers.js');
+  const { startTargetOffers: start, hasSlots, isQaPreview } = await import('./target-offers.js');
+  // An author opening a Target QA preview asked to see the activity, so it is not held to the
+  // stand-in CMP's default decline or to the LCP budget meant for visitors.
+  const qaPreview = isQaPreview(window.location.href);
   const settled = start(main, {
+    ...(qaPreview && { timeout: QA_PREVIEW_TIMEOUT }),
     loadSdk: async () => {
       // The stand-in CMP records a single accept/decline decision.
-      if (!hasConsent()) return null;
+      if (!qaPreview && !hasConsent()) return null;
       // eslint-disable-next-line import/no-relative-packages
       const martech = await import('../plugins/martech/src/index.js');
       await martech.initMartech(TARGET_CONFIG, {

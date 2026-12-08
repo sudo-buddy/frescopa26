@@ -205,6 +205,8 @@ the Adobe Experience Platform Web SDK (`plugins/martech`, vendored from
 
 - The SDK loads only after consent. The stand-in CMP (`scripts/consent.js`)
   declines by default; use `?consent=accept` to test.
+- Target QA preview links (`at_preview_token`, opened from Offer Management) load the
+  SDK without the consent prompt and wait up to 5 s, since an author asked for them.
 - Offer URLs must use this site's `.aem.page` or `.aem.live` origin, or the page's
   own origin. The path is fetched from the page's origin.
 - Displays are reported to Target when the shown content scrolls into view.

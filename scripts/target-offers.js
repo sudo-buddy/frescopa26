@@ -14,6 +14,19 @@ const OFFER_FRAGMENT = 'om-eds-fragment';
 const OFFER_DEFAULT = 'om-eds-default';
 
 /**
+ * Target QA mode links (activity preview from Offer Management) carry `at_preview_token`.
+ * @param {string} href The page URL
+ * @returns {boolean} true when the page was opened as a Target QA preview
+ */
+export function isQaPreview(href) {
+  try {
+    return new URL(href).searchParams.has('at_preview_token');
+  } catch (e) {
+    return false;
+  }
+}
+
+/**
  * Turns a valid slot class token into the canonical `data-om-mbox` attribute.
  * Elements with several tokens or a conflicting attribute are left untouched.
  * @param {Element} root The element to scan
