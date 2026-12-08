@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  MFE_ORIGIN, OM_SERVLET_URL, getMfeUrl, getServletPageUrl, isMfeMessage, toResponse, toSelectors,
+  MFE_ORIGIN, OM_SERVLET_URL, getMfeUrl, getServletPageUrl, isMfeMessage, toBackendUrl, toResponse,
+  toSelectors,
 } from '../../tools/plugins/offer-management/context.js';
 import { detectActivityScopes, resolveSelectorLabels } from '../../scripts/offer-management-preview.js';
 
@@ -43,11 +44,22 @@ test('live data addresses the page under the Offer Management action', () => {
     `${OM_SERVLET_URL}/sudo-buddy/frescopa26/demos/coworker-personalization`,
   );
   assert.equal(getServletPageUrl(`${ORIGIN}/`, site), `${OM_SERVLET_URL}/sudo-buddy/frescopa26/index`);
+  assert.equal(
+    getServletPageUrl(`${ORIGIN}/demos/p`, site, 'http://localhost:3030/'),
+    'http://localhost:3030/sudo-buddy/frescopa26/demos/p',
+  );
   const live = decode(getMfeUrl({
     pageUrl: getServletPageUrl(`${ORIGIN}/demos/p`, site), origin: ORIGIN, token: 't', imsOrg: ORG, useMockData: false,
   }));
   assert.equal(live.origin, ORIGIN);
   assert.equal(live.useMockData, false);
+});
+
+test('backends must be HTTPS or a local relay', () => {
+  assert.equal(toBackendUrl(' https://ns.adobeioruntime.net/api/v1/web/pkg/servlet/ '), 'https://ns.adobeioruntime.net/api/v1/web/pkg/servlet');
+  assert.equal(toBackendUrl('http://127.0.0.1:3030'), 'http://127.0.0.1:3030');
+  ['http://example.com', 'https://u:p@example.com', 'https://example.com/?a=1', 'ftp://example.com', 'nope']
+    .forEach((value) => assert.throws(() => toBackendUrl(value), Error, value));
 });
 
 test('MFE URL requires a token and a valid IMS organization', () => {

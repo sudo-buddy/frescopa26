@@ -4,10 +4,12 @@ import createPreviewChannel, {
 import { getPageContext } from '../contextual-experimentation/context.js';
 import {
   MFE_ORIGIN,
+  OM_SERVLET_URL,
   REQUESTS,
   getMfeUrl,
   getServletPageUrl,
   isMfeMessage,
+  rememberBackend,
   rememberImsOrganization,
   toResponse,
   toSelectors,
@@ -19,6 +21,8 @@ const status = document.querySelector('#status');
 const button = form.querySelector('button');
 const pending = new Map();
 rememberImsOrganization(form.querySelector('[name="imsOrg"]'));
+form.querySelector('[name="backend"]').value = OM_SERVLET_URL;
+rememberBackend(form.querySelector('[name="backend"]'));
 let page;
 let channel;
 
@@ -111,7 +115,7 @@ async function init() {
       const data = new FormData(form);
       const live = data.get('live') === 'on';
       frame.src = getMfeUrl({
-        pageUrl: live ? getServletPageUrl(page.pageUrl, page) : page.pageUrl,
+        pageUrl: live ? getServletPageUrl(page.pageUrl, page, data.get('backend')) : page.pageUrl,
         origin: window.location.origin,
         token: host.token,
         imsOrg: data.get('imsOrg').trim(),

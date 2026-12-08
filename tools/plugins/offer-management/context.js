@@ -13,25 +13,58 @@ export const REQUESTS = {
 };
 
 const IMS_ORG_STORAGE_KEY = 'da:offer-management:ims-org';
+const BACKEND_STORAGE_KEY = 'da:offer-management:backend';
 const IMS_ORG_PATTERN = /^[a-z0-9]+@AdobeOrg$/i;
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
 const MAX_SELECTORS = 100;
 
-export function rememberImsOrganization(input) {
+/**
+ * Validates an Offer Management backend URL: HTTPS, or HTTP on this machine for a local relay.
+ * @returns {string} The URL without a trailing slash
+ */
+export function toBackendUrl(value) {
+  const url = new URL(String(value).trim());
+  const local = url.protocol === 'http:' && LOCAL_HOSTS.has(url.hostname);
+  if ((url.protocol !== 'https:' && !local) || url.username || url.password
+    || url.search || url.hash) {
+    throw new Error('The backend must be an HTTPS URL, or http://localhost for a local relay.');
+  }
+  return url.href.replace(/\/+$/, '');
+}
+
+function isBackendUrl(value) {
   try {
-    const saved = window.localStorage.getItem(IMS_ORG_STORAGE_KEY);
-    if (IMS_ORG_PATTERN.test(saved)) input.value = saved;
+    toBackendUrl(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function remember(input, key, isValid) {
+  try {
+    const saved = window.localStorage.getItem(key);
+    if (saved && isValid(saved)) input.value = saved;
   } catch {
     // Keep manual entry available when browser storage is blocked.
   }
   input.form.addEventListener('submit', () => {
-    const imsOrg = input.value.trim();
-    if (!IMS_ORG_PATTERN.test(imsOrg)) return;
+    const value = input.value.trim();
+    if (!isValid(value)) return;
     try {
-      window.localStorage.setItem(IMS_ORG_STORAGE_KEY, imsOrg);
+      window.localStorage.setItem(key, value);
     } catch {
       // Connecting still works when storage is full or blocked.
     }
   });
+}
+
+export function rememberImsOrganization(input) {
+  remember(input, IMS_ORG_STORAGE_KEY, (value) => IMS_ORG_PATTERN.test(value));
+}
+
+export function rememberBackend(input) {
+  remember(input, BACKEND_STORAGE_KEY, isBackendUrl);
 }
 
 /**
@@ -69,7 +102,7 @@ export function getMfeUrl({
  */
 export function getServletPageUrl(pageUrl, { org, site }, servletUrl = OM_SERVLET_URL) {
   const path = new URL(pageUrl).pathname.replace(/\/$/, '/index');
-  return `${servletUrl}/${org}/${site}${path}`;
+  return `${toBackendUrl(servletUrl)}/${org}/${site}${path}`;
 }
 
 export function isMfeMessage(event, frame) {
