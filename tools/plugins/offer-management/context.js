@@ -3,7 +3,7 @@ export const MFE_ORIGIN = 'https://experience.adobe.com';
 export const MFE_VERSION_PARAM = 'OneAdobe-aem-offer-management-mfe_version';
 // OneAdobe/aem-offer-management-mfe#156: phase-2 plus best-effort CSRF for non-AEM servlet hosts.
 // Update the SHA to test a newer build.
-export const DEFAULT_MFE_VERSION = 'PR-156-af2e9d91d02ea2b2d489dcadf4baf7ec181b921b';
+export const DEFAULT_MFE_VERSION = 'PR-156-2a6b237ff3b1c63b6b6457619ad928c1c6a3178d';
 export const MFE_SOURCE = 'AEMOfferManagement';
 export const HOST_SOURCE = 'ue-extension';
 export const MFE_PATH = '/solutions/OneAdobe-aem-offer-management-mfe/static-assets/resources/ue.html';
