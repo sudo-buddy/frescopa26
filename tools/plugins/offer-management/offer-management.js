@@ -3,12 +3,14 @@ import createPreviewChannel, {
 } from '../../../scripts/experimentation-channel.js';
 import { getPageContext } from '../contextual-experimentation/context.js';
 import {
-  MFE_ORIGIN,
+  DEFAULT_MFE_VERSION,
   REQUESTS,
+  getMfeOrigin,
   getMfeUrl,
   getServletPageUrl,
   isMfeMessage,
   rememberImsOrganization,
+  rememberMfeVersion,
   toResponse,
   toSelectors,
 } from './context.js';
@@ -19,8 +21,11 @@ const status = document.querySelector('#status');
 const button = form.querySelector('button');
 const pending = new Map();
 rememberImsOrganization(form.querySelector('[name="imsOrg"]'));
+form.querySelector('[name="mfeVersion"]').value = DEFAULT_MFE_VERSION;
+rememberMfeVersion(form.querySelector('[name="mfeVersion"]'));
 let page;
 let channel;
+let mfeOrigin;
 
 // Universal Editor-only capabilities without a Document Authoring equivalent yet.
 const UNSUPPORTED = new Set([
@@ -48,7 +53,7 @@ function requestPreview(action, details = {}) {
 }
 
 function reply(action, messageId, payload) {
-  frame.contentWindow.postMessage(toResponse(action, messageId, payload), MFE_ORIGIN);
+  frame.contentWindow.postMessage(toResponse(action, messageId, payload), mfeOrigin);
 }
 
 async function answer({ action, messageId, payload = {} }) {
@@ -66,7 +71,7 @@ async function answer({ action, messageId, payload = {} }) {
 }
 
 window.addEventListener('message', async (event) => {
-  if (!page || !isMfeMessage(event, frame)) return;
+  if (!page || !mfeOrigin || !isMfeMessage(event, frame, mfeOrigin)) return;
   const { action, messageId, payload } = event.data;
   try {
     if (REQUESTS[action] && typeof messageId === 'string') {
@@ -110,13 +115,17 @@ async function init() {
     try {
       const data = new FormData(form);
       const live = data.get('live') === 'on';
-      frame.src = getMfeUrl({
+      const version = data.get('mfeVersion').trim();
+      const src = getMfeUrl({
         pageUrl: live ? getServletPageUrl(page.pageUrl, page) : page.pageUrl,
         origin: window.location.origin,
         token: host.token,
         imsOrg: data.get('imsOrg').trim(),
         useMockData: !live,
+        version,
       });
+      mfeOrigin = getMfeOrigin(version);
+      frame.src = src;
       form.hidden = true;
       status.hidden = true;
       frame.hidden = false;

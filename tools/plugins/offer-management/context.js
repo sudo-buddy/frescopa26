@@ -1,4 +1,10 @@
 export const MFE_ORIGIN = 'https://experience.adobe.com';
+// Pull request builds are published on the QA shell and picked by this query parameter.
+export const MFE_QA_ORIGIN = 'https://experience-qa.adobe.com';
+export const MFE_VERSION_PARAM = 'OneAdobe-aem-offer-management-mfe_version';
+// OneAdobe/aem-offer-management-mfe#156: phase-2 plus best-effort CSRF for non-AEM servlet hosts.
+// Update the SHA to test a newer build.
+export const DEFAULT_MFE_VERSION = 'PR-156-af2e9d91d02ea2b2d489dcadf4baf7ec181b921b';
 export const MFE_SOURCE = 'AEMOfferManagement';
 export const HOST_SOURCE = 'ue-extension';
 export const MFE_PATH = '/solutions/OneAdobe-aem-offer-management-mfe/static-assets/resources/ue.html';
@@ -13,25 +19,41 @@ export const REQUESTS = {
 };
 
 const IMS_ORG_STORAGE_KEY = 'da:offer-management:ims-org';
+const MFE_VERSION_STORAGE_KEY = 'da:offer-management:mfe-version';
 const IMS_ORG_PATTERN = /^[a-z0-9]+@AdobeOrg$/i;
+const MFE_VERSION_PATTERN = /^PR-\d+-[0-9a-f]{40}$/;
 const MAX_SELECTORS = 100;
 
-export function rememberImsOrganization(input) {
+function remember(input, key, isValid) {
   try {
-    const saved = window.localStorage.getItem(IMS_ORG_STORAGE_KEY);
-    if (IMS_ORG_PATTERN.test(saved)) input.value = saved;
+    const saved = window.localStorage.getItem(key);
+    if (saved !== null && isValid(saved)) input.value = saved;
   } catch {
     // Keep manual entry available when browser storage is blocked.
   }
   input.form.addEventListener('submit', () => {
-    const imsOrg = input.value.trim();
-    if (!IMS_ORG_PATTERN.test(imsOrg)) return;
+    const value = input.value.trim();
+    if (!isValid(value)) return;
     try {
-      window.localStorage.setItem(IMS_ORG_STORAGE_KEY, imsOrg);
+      window.localStorage.setItem(key, value);
     } catch {
       // Connecting still works when storage is full or blocked.
     }
   });
+}
+
+export function rememberImsOrganization(input) {
+  remember(input, IMS_ORG_STORAGE_KEY, (value) => IMS_ORG_PATTERN.test(value));
+}
+
+/** An empty version selects the production MFE. */
+export function rememberMfeVersion(input) {
+  remember(input, MFE_VERSION_STORAGE_KEY, (value) => value === '' || MFE_VERSION_PATTERN.test(value));
+}
+
+/** Origin the MFE frame runs on: production, or the QA shell for a pull request build. */
+export function getMfeOrigin(version = '') {
+  return version ? MFE_QA_ORIGIN : MFE_ORIGIN;
 }
 
 /**
@@ -41,12 +63,16 @@ export function rememberImsOrganization(input) {
  * servlets, so demo data stays on unless a backend is explicitly supplied.
  */
 export function getMfeUrl({
-  pageUrl, origin, token, imsOrg, useMockData = true,
+  pageUrl, origin, token, imsOrg, useMockData = true, version = '',
 }) {
   if (!token || !IMS_ORG_PATTERN.test(imsOrg)) {
     throw new Error('Sign in to DA and supply a valid Adobe IMS organization ID.');
   }
-  const url = new URL(MFE_PATH, MFE_ORIGIN);
+  if (version && !MFE_VERSION_PATTERN.test(version)) {
+    throw new Error('The MFE version must look like PR-<number>-<40-character commit SHA>.');
+  }
+  const url = new URL(MFE_PATH, getMfeOrigin(version));
+  if (version) url.searchParams.set(MFE_VERSION_PARAM, version);
   const data = {
     triggerSource: 'ue',
     env: 'prod',
@@ -72,8 +98,8 @@ export function getServletPageUrl(pageUrl, { org, site }, servletUrl = OM_SERVLE
   return `${servletUrl}/${org}/${site}${path}`;
 }
 
-export function isMfeMessage(event, frame) {
-  return event.origin === MFE_ORIGIN && event.source === frame.contentWindow
+export function isMfeMessage(event, frame, mfeOrigin = MFE_ORIGIN) {
+  return event.origin === mfeOrigin && event.source === frame.contentWindow
     && event.data?.source === MFE_SOURCE && typeof event.data.action === 'string';
 }
 
