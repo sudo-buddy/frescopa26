@@ -1,9 +1,9 @@
 export const MFE_ORIGIN = 'https://experience.adobe.com';
 // Pull request builds are published on the production shell too and picked by this query parameter.
 export const MFE_VERSION_PARAM = 'OneAdobe-aem-offer-management-mfe_version';
-// OneAdobe/aem-offer-management-mfe#156: phase-2 plus best-effort CSRF for non-AEM servlet hosts.
-// Update the SHA to test a newer build.
-export const DEFAULT_MFE_VERSION = 'PR-156-2a6b237ff3b1c63b6b6457619ad928c1c6a3178d';
+// OneAdobe/aem-offer-management-mfe#156: phase-2 plus best-effort CSRF, direct QA navigation and a
+// servlet base URL for non-AEM servlet hosts. Update the SHA to test a newer build.
+export const DEFAULT_MFE_VERSION = 'PR-156-8e7d63bb91b415e3490f68211fe947ce74769e69';
 export const MFE_SOURCE = 'AEMOfferManagement';
 export const HOST_SOURCE = 'ue-extension';
 export const MFE_PATH = '/solutions/OneAdobe-aem-offer-management-mfe/static-assets/resources/ue.html';
@@ -51,7 +51,7 @@ export function rememberImsOrganization(input) {
  * servlets, so demo data stays on unless a backend is explicitly supplied.
  */
 export function getMfeUrl({
-  pageUrl, origin, token, imsOrg, useMockData = true, version = '',
+  pageUrl, origin, token, imsOrg, useMockData = true, version = '', servletBaseUrl,
 }) {
   if (!token || !IMS_ORG_PATTERN.test(imsOrg)) {
     throw new Error('Sign in to DA and supply a valid Adobe IMS organization ID.');
@@ -71,6 +71,8 @@ export function getMfeUrl({
     colorScheme: 'light',
     locale: 'en-US',
     useMockData,
+    // The MFE addresses `/bin/offer-management/*` and page selectors under this base (mfe#156).
+    ...(servletBaseUrl && { servletBaseUrl }),
   };
   const bytes = new TextEncoder().encode(JSON.stringify(data));
   url.hash = `ue-data=${encodeURIComponent(btoa(String.fromCharCode(...bytes)))}`;

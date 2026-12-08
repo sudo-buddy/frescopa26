@@ -5,6 +5,7 @@ import { getPageContext } from '../contextual-experimentation/context.js';
 import {
   DEFAULT_MFE_VERSION,
   MFE_ORIGIN,
+  OM_SERVLET_URL,
   REQUESTS,
   getMfeUrl,
   getServletPageUrl,
@@ -115,6 +116,7 @@ async function init() {
       const version = data.get('mfeVersion').trim();
       frame.src = getMfeUrl({
         pageUrl: live ? getServletPageUrl(page.pageUrl, page) : page.pageUrl,
+        ...(live && { servletBaseUrl: OM_SERVLET_URL }),
         origin: window.location.origin,
         token: host.token,
         imsOrg: data.get('imsOrg').trim(),

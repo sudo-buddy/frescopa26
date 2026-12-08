@@ -45,10 +45,21 @@ test('live data addresses the page under the Offer Management action', () => {
   );
   assert.equal(getServletPageUrl(`${ORIGIN}/`, site), `${OM_SERVLET_URL}/sudo-buddy/frescopa26/index`);
   const live = decode(getMfeUrl({
-    pageUrl: getServletPageUrl(`${ORIGIN}/demos/p`, site), origin: ORIGIN, token: 't', imsOrg: ORG, useMockData: false,
+    pageUrl: getServletPageUrl(`${ORIGIN}/demos/p`, site),
+    origin: ORIGIN,
+    token: 't',
+    imsOrg: ORG,
+    useMockData: false,
+    servletBaseUrl: OM_SERVLET_URL,
   }));
   assert.equal(live.origin, ORIGIN);
   assert.equal(live.useMockData, false);
+  assert.equal(live.servletBaseUrl, OM_SERVLET_URL);
+  assert.ok(live.pageUrl.startsWith(`${live.servletBaseUrl}/`));
+  const demo = decode(getMfeUrl({
+    pageUrl: `${ORIGIN}/demos/p`, origin: ORIGIN, token: 't', imsOrg: ORG,
+  }));
+  assert.equal('servletBaseUrl' in demo, false);
 });
 
 test('a pull request build loads from the production shell with its version parameter', () => {
