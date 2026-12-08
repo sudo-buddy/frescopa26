@@ -7,6 +7,8 @@ import {
   MFE_ORIGIN,
   OM_SERVLET_URL,
   REQUESTS,
+  getCanvasUrl,
+  getCodeBranch,
   getMfeUrl,
   getServletPageUrl,
   isMfeMessage,
@@ -37,6 +39,9 @@ function showStatus(message) {
 }
 
 function requestPreview(action, details = {}) {
+  if (!channel) {
+    return Promise.reject(new Error('Slot highlighting needs the canvas on the same code branch as this panel.'));
+  }
   return new Promise((resolve, reject) => {
     const requestId = crypto.randomUUID();
     const timer = setTimeout(() => {
@@ -87,6 +92,40 @@ window.addEventListener('message', async (event) => {
   }
 });
 
+function connectPreview() {
+  const panelBranch = getCodeBranch(window.location.hostname);
+  const canvasBranch = getCodeBranch(new URL(page.pageUrl).hostname);
+  if (new URL(page.pageUrl).origin !== window.location.origin) {
+    // The preview bridge is same-origin only; the MFE still works, minus slot highlighting.
+    const differentBranch = panelBranch && canvasBranch && panelBranch !== canvasBranch;
+    status.hidden = false;
+    status.replaceChildren(
+      differentBranch
+        ? `The canvas previews the ${canvasBranch} code branch, but this panel runs from ${panelBranch}. `
+        : 'This panel is not served from the canvas preview host. ',
+      'Offer Management opens without slot highlighting.',
+      ...(differentBranch ? [' For the full panel, ', Object.assign(document.createElement('a'), {
+        href: getCanvasUrl(page, panelBranch),
+        target: '_blank',
+        rel: 'noopener',
+        textContent: `open the canvas on ${panelBranch}`,
+      }), '.'] : []),
+    );
+    return null;
+  }
+  const preview = createPreviewChannel(page.pageUrl);
+  preview.onmessage = (event) => {
+    const request = pending.get(event.data?.requestId);
+    if (event.data?.type !== BRIDGE_MESSAGE || !event.data.response || !request) return;
+    pending.delete(event.data.requestId);
+    clearTimeout(request.timer);
+    if (event.data.error) request.reject(new Error(event.data.error));
+    else request.resolve(event.data.result);
+  };
+  showStatus(`Page: ${page.pageUrl}`);
+  return preview;
+}
+
 async function init() {
   if (window.parent === window || !window.location.ancestorOrigins?.length
     || window.location.ancestorOrigins[0] !== 'https://da.live') {
@@ -96,16 +135,7 @@ async function init() {
   const host = await sdk;
   page = getPageContext(host.context);
   if (!host.token) throw new Error('Sign in to DA, then reopen this panel.');
-  channel = createPreviewChannel(page.pageUrl);
-  channel.onmessage = (event) => {
-    const request = pending.get(event.data?.requestId);
-    if (event.data?.type !== BRIDGE_MESSAGE || !event.data.response || !request) return;
-    pending.delete(event.data.requestId);
-    clearTimeout(request.timer);
-    if (event.data.error) request.reject(new Error(event.data.error));
-    else request.resolve(event.data.result);
-  };
-  showStatus(`Page: ${page.pageUrl}`);
+  channel = connectPreview();
   button.disabled = false;
 
   form.addEventListener('submit', (event) => {
@@ -124,7 +154,8 @@ async function init() {
         version,
       });
       form.hidden = true;
-      status.hidden = true;
+      // Keep the branch warning (no preview channel) next to the MFE.
+      status.hidden = Boolean(channel);
       frame.hidden = false;
     } catch (error) {
       showStatus(error.message);

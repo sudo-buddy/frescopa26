@@ -88,6 +88,17 @@ export function getServletPageUrl(pageUrl, { org, site }, servletUrl = OM_SERVLE
   return `${servletUrl}/${org}/${site}${path}`;
 }
 
+/** The code branch a `<branch>--<site>--<org>` DA preview or aem.page/live host serves. */
+export function getCodeBranch(hostname) {
+  return /^([a-z0-9-]+?)--[a-z0-9-]+--[a-z0-9-]+\./.exec(hostname)?.[1] || null;
+}
+
+/** The canvas URL that previews the page with the given code branch. */
+export function getCanvasUrl({ org, site, pageUrl }, branch) {
+  const path = new URL(pageUrl).pathname.replace(/^\/+/, '') || 'index';
+  return `https://da.live/canvas?ref=${encodeURIComponent(branch)}#/${org}/${site}/${path}`;
+}
+
 export function isMfeMessage(event, frame) {
   return event.origin === MFE_ORIGIN && event.source === frame.contentWindow
     && event.data?.source === MFE_SOURCE && typeof event.data.action === 'string';
