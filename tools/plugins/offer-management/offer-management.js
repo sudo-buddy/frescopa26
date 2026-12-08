@@ -6,6 +6,7 @@ import {
   MFE_ORIGIN,
   REQUESTS,
   getMfeUrl,
+  getServletPageUrl,
   isMfeMessage,
   rememberImsOrganization,
   toResponse,
@@ -107,11 +108,14 @@ async function init() {
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     try {
+      const data = new FormData(form);
+      const live = data.get('live') === 'on';
       frame.src = getMfeUrl({
-        pageUrl: page.pageUrl,
+        pageUrl: live ? getServletPageUrl(page.pageUrl, page) : page.pageUrl,
         origin: window.location.origin,
         token: host.token,
-        imsOrg: new FormData(form).get('imsOrg').trim(),
+        imsOrg: data.get('imsOrg').trim(),
+        useMockData: !live,
       });
       form.hidden = true;
       status.hidden = true;

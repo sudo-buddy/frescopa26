@@ -2,6 +2,8 @@ export const MFE_ORIGIN = 'https://experience.adobe.com';
 export const MFE_SOURCE = 'AEMOfferManagement';
 export const HOST_SOURCE = 'ue-extension';
 export const MFE_PATH = '/solutions/OneAdobe-aem-offer-management-mfe/static-assets/resources/ue.html';
+// Garage-week Adobe I/O Runtime action serving the Offer Management servlet selectors from Target.
+export const OM_SERVLET_URL = 'https://245265-aemomgarageweek-garageweek.adobeioruntime.net/api/v1/web/aem-offer-management/servlet';
 
 // Request/response calls the MFE makes to its host (UEClientService.requestFromUE).
 export const REQUESTS = {
@@ -59,6 +61,15 @@ export function getMfeUrl({
   const bytes = new TextEncoder().encode(JSON.stringify(data));
   url.hash = `ue-data=${encodeURIComponent(btoa(String.fromCharCode(...bytes)))}`;
   return url.href;
+}
+
+/**
+ * The MFE calls its servlets on the host of `pageUrl` and appends `.<selector>.json` to the
+ * page path, so the page is addressed under the action URL as `/<org>/<site>/<path>`.
+ */
+export function getServletPageUrl(pageUrl, { org, site }, servletUrl = OM_SERVLET_URL) {
+  const path = new URL(pageUrl).pathname.replace(/\/$/, '/index');
+  return `${servletUrl}/${org}/${site}${path}`;
 }
 
 export function isMfeMessage(event, frame) {

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  MFE_ORIGIN, getMfeUrl, isMfeMessage, toResponse, toSelectors,
+  MFE_ORIGIN, OM_SERVLET_URL, getMfeUrl, getServletPageUrl, isMfeMessage, toResponse, toSelectors,
 } from '../../tools/plugins/offer-management/context.js';
 import { detectActivityScopes, resolveSelectorLabels } from '../../scripts/offer-management-preview.js';
 
@@ -34,6 +34,20 @@ test('MFE URL carries the page context in the ue-data fragment with demo data on
     locale: 'en-US',
     useMockData: true,
   });
+});
+
+test('live data addresses the page under the Offer Management action', () => {
+  const site = { org: 'sudo-buddy', site: 'frescopa26' };
+  assert.equal(
+    getServletPageUrl(`${ORIGIN}/demos/coworker-personalization`, site),
+    `${OM_SERVLET_URL}/sudo-buddy/frescopa26/demos/coworker-personalization`,
+  );
+  assert.equal(getServletPageUrl(`${ORIGIN}/`, site), `${OM_SERVLET_URL}/sudo-buddy/frescopa26/index`);
+  const live = decode(getMfeUrl({
+    pageUrl: getServletPageUrl(`${ORIGIN}/demos/p`, site), origin: ORIGIN, token: 't', imsOrg: ORG, useMockData: false,
+  }));
+  assert.equal(live.origin, ORIGIN);
+  assert.equal(live.useMockData, false);
 });
 
 test('MFE URL requires a token and a valid IMS organization', () => {
