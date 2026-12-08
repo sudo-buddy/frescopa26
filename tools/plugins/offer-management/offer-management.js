@@ -4,8 +4,8 @@ import createPreviewChannel, {
 import { getPageContext } from '../contextual-experimentation/context.js';
 import {
   DEFAULT_MFE_VERSION,
+  MFE_ORIGIN,
   REQUESTS,
-  getMfeOrigin,
   getMfeUrl,
   getServletPageUrl,
   isMfeMessage,
@@ -25,7 +25,6 @@ form.querySelector('[name="mfeVersion"]').value = DEFAULT_MFE_VERSION;
 rememberMfeVersion(form.querySelector('[name="mfeVersion"]'));
 let page;
 let channel;
-let mfeOrigin;
 
 // Universal Editor-only capabilities without a Document Authoring equivalent yet.
 const UNSUPPORTED = new Set([
@@ -53,7 +52,7 @@ function requestPreview(action, details = {}) {
 }
 
 function reply(action, messageId, payload) {
-  frame.contentWindow.postMessage(toResponse(action, messageId, payload), mfeOrigin);
+  frame.contentWindow.postMessage(toResponse(action, messageId, payload), MFE_ORIGIN);
 }
 
 async function answer({ action, messageId, payload = {} }) {
@@ -71,7 +70,7 @@ async function answer({ action, messageId, payload = {} }) {
 }
 
 window.addEventListener('message', async (event) => {
-  if (!page || !mfeOrigin || !isMfeMessage(event, frame, mfeOrigin)) return;
+  if (!page || !isMfeMessage(event, frame)) return;
   const { action, messageId, payload } = event.data;
   try {
     if (REQUESTS[action] && typeof messageId === 'string') {
@@ -116,7 +115,7 @@ async function init() {
       const data = new FormData(form);
       const live = data.get('live') === 'on';
       const version = data.get('mfeVersion').trim();
-      const src = getMfeUrl({
+      frame.src = getMfeUrl({
         pageUrl: live ? getServletPageUrl(page.pageUrl, page) : page.pageUrl,
         origin: window.location.origin,
         token: host.token,
@@ -124,8 +123,6 @@ async function init() {
         useMockData: !live,
         version,
       });
-      mfeOrigin = getMfeOrigin(version);
-      frame.src = src;
       form.hidden = true;
       status.hidden = true;
       frame.hidden = false;

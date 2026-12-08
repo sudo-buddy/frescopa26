@@ -18,8 +18,8 @@
       <label class="option"><input type="checkbox" name="live" checked> Live Target data (preview backend)</label>
       <p>Live data lists the Adobe Target activities that target this page's offer slots, read by a preview Adobe I/O Runtime action that checks your IMS token belongs to the organization. Unchecked, the UI shows demo data.</p>
       <label for="mfe-version">MFE build</label>
-      <input id="mfe-version" name="mfeVersion" placeholder="Empty for production, or PR-&lt;number&gt;-&lt;commit SHA&gt;" pattern="PR-[0-9]+-[0-9a-f]{40}">
-      <p>Defaults to the phase-2 build with Experience Workspace fixes (PR #156) on the QA shell. Clear it to use the production MFE.</p>
+      <input id="mfe-version" name="mfeVersion" placeholder="Empty for the released MFE, or PR-&lt;number&gt;-&lt;commit SHA&gt;" pattern="PR-[0-9]+-[0-9a-f]{40}">
+      <p>Defaults to the phase-2 pull request build with Experience Workspace fixes (PR #156). Clear it to use the released MFE.</p>
       <button type="submit" disabled>Open Offer Management</button>
     </form>
     <p id="status" role="status">Connecting to Experience Workspace...</p>

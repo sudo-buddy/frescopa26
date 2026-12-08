@@ -1,6 +1,5 @@
 export const MFE_ORIGIN = 'https://experience.adobe.com';
-// Pull request builds are published on the QA shell and picked by this query parameter.
-export const MFE_QA_ORIGIN = 'https://experience-qa.adobe.com';
+// Pull request builds are published on the production shell too and picked by this query parameter.
 export const MFE_VERSION_PARAM = 'OneAdobe-aem-offer-management-mfe_version';
 // OneAdobe/aem-offer-management-mfe#156: phase-2 plus best-effort CSRF for non-AEM servlet hosts.
 // Update the SHA to test a newer build.
@@ -51,11 +50,6 @@ export function rememberMfeVersion(input) {
   remember(input, MFE_VERSION_STORAGE_KEY, (value) => value === '' || MFE_VERSION_PATTERN.test(value));
 }
 
-/** Origin the MFE frame runs on: production, or the QA shell for a pull request build. */
-export function getMfeOrigin(version = '') {
-  return version ? MFE_QA_ORIGIN : MFE_ORIGIN;
-}
-
 /**
  * Builds the Offer Management MFE URL. The MFE reads its host context from the
  * `ue-data` fragment, so the token never reaches a server log or query string.
@@ -71,7 +65,7 @@ export function getMfeUrl({
   if (version && !MFE_VERSION_PATTERN.test(version)) {
     throw new Error('The MFE version must look like PR-<number>-<40-character commit SHA>.');
   }
-  const url = new URL(MFE_PATH, getMfeOrigin(version));
+  const url = new URL(MFE_PATH, MFE_ORIGIN);
   if (version) url.searchParams.set(MFE_VERSION_PARAM, version);
   const data = {
     triggerSource: 'ue',
@@ -98,8 +92,8 @@ export function getServletPageUrl(pageUrl, { org, site }, servletUrl = OM_SERVLE
   return `${servletUrl}/${org}/${site}${path}`;
 }
 
-export function isMfeMessage(event, frame, mfeOrigin = MFE_ORIGIN) {
-  return event.origin === mfeOrigin && event.source === frame.contentWindow
+export function isMfeMessage(event, frame) {
+  return event.origin === MFE_ORIGIN && event.source === frame.contentWindow
     && event.data?.source === MFE_SOURCE && typeof event.data.action === 'string';
 }
 

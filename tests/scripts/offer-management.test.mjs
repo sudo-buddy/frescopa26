@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  MFE_ORIGIN, MFE_QA_ORIGIN, OM_SERVLET_URL, DEFAULT_MFE_VERSION, getMfeOrigin, getMfeUrl,
-  getServletPageUrl, isMfeMessage, toResponse, toSelectors,
+  MFE_ORIGIN, OM_SERVLET_URL, DEFAULT_MFE_VERSION, getMfeUrl, getServletPageUrl, isMfeMessage,
+  toResponse, toSelectors,
 } from '../../tools/plugins/offer-management/context.js';
 import { detectActivityScopes, resolveSelectorLabels } from '../../scripts/offer-management-preview.js';
 
@@ -51,16 +51,17 @@ test('live data addresses the page under the Offer Management action', () => {
   assert.equal(live.useMockData, false);
 });
 
-test('a pull request build loads from the QA shell with its version parameter', () => {
+test('a pull request build loads from the production shell with its version parameter', () => {
   const href = getMfeUrl({
     pageUrl: `${ORIGIN}/demos/p`, origin: ORIGIN, token: 't', imsOrg: ORG, version: DEFAULT_MFE_VERSION,
   });
   const url = new URL(href);
-  assert.equal(url.origin, MFE_QA_ORIGIN);
+  assert.equal(url.origin, MFE_ORIGIN);
   assert.equal(url.searchParams.get('OneAdobe-aem-offer-management-mfe_version'), DEFAULT_MFE_VERSION);
   assert.equal(decode(href).pageUrl, `${ORIGIN}/demos/p`);
-  assert.equal(getMfeOrigin(''), MFE_ORIGIN);
-  assert.equal(getMfeOrigin(DEFAULT_MFE_VERSION), MFE_QA_ORIGIN);
+  assert.equal(new URL(getMfeUrl({
+    pageUrl: ORIGIN, origin: ORIGIN, token: 't', imsOrg: ORG,
+  })).search, '');
   ['PR-76', 'PR-76-3f2bfbd', 'main'].forEach((version) => assert.throws(() => getMfeUrl({
     pageUrl: ORIGIN, origin: ORIGIN, token: 't', imsOrg: ORG, version,
   }), Error, version));
@@ -80,8 +81,6 @@ test('only messages from the Offer Management frame are accepted', () => {
   };
   assert.equal(isMfeMessage(event, frame), true);
   assert.equal(isMfeMessage({ ...event, origin: 'https://evil.example' }, frame), false);
-  assert.equal(isMfeMessage({ ...event, origin: MFE_QA_ORIGIN }, frame), false);
-  assert.equal(isMfeMessage({ ...event, origin: MFE_QA_ORIGIN }, frame, MFE_QA_ORIGIN), true);
   assert.equal(isMfeMessage({ ...event, source: {} }, frame), false);
   assert.equal(isMfeMessage({ ...event, data: { source: 'AEMExperimentation', action: 'x' } }, frame), false);
   assert.equal(isMfeMessage({ ...event, data: { source: 'AEMOfferManagement' } }, frame), false);
