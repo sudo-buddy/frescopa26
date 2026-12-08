@@ -1,0 +1,47 @@
+.offer-management {
+  margin: 0;
+  color: #242424;
+  background: #fff;
+  font: 14px/1.5 system-ui, sans-serif;
+}
+
+.offer-management form,
+.offer-management #status {
+  margin: 16px;
+}
+
+.offer-management label {
+  display: block;
+  font-weight: 600;
+}
+
+.offer-management input {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 8px 0;
+  padding: 8px;
+}
+
+.offer-management button {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 16px;
+  background: #3b63fb;
+  color: white;
+  cursor: pointer;
+}
+
+.offer-management button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.offer-management iframe {
+  width: 100%;
+  height: 100dvh;
+  border: 0;
+}
+
+.offer-management [hidden] {
+  display: none;
+}
