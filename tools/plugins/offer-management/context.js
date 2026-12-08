@@ -18,7 +18,6 @@ export const REQUESTS = {
 };
 
 const IMS_ORG_STORAGE_KEY = 'da:offer-management:ims-org';
-const MFE_VERSION_STORAGE_KEY = 'da:offer-management:mfe-version';
 const IMS_ORG_PATTERN = /^[a-z0-9]+@AdobeOrg$/i;
 const MFE_VERSION_PATTERN = /^PR-\d+-[0-9a-f]{40}$/;
 const MAX_SELECTORS = 100;
@@ -43,11 +42,6 @@ function remember(input, key, isValid) {
 
 export function rememberImsOrganization(input) {
   remember(input, IMS_ORG_STORAGE_KEY, (value) => IMS_ORG_PATTERN.test(value));
-}
-
-/** An empty version selects the production MFE. */
-export function rememberMfeVersion(input) {
-  remember(input, MFE_VERSION_STORAGE_KEY, (value) => value === '' || MFE_VERSION_PATTERN.test(value));
 }
 
 /**

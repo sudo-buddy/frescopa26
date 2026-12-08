@@ -10,7 +10,6 @@ import {
   getServletPageUrl,
   isMfeMessage,
   rememberImsOrganization,
-  rememberMfeVersion,
   toResponse,
   toSelectors,
 } from './context.js';
@@ -22,7 +21,6 @@ const button = form.querySelector('button');
 const pending = new Map();
 rememberImsOrganization(form.querySelector('[name="imsOrg"]'));
 form.querySelector('[name="mfeVersion"]').value = DEFAULT_MFE_VERSION;
-rememberMfeVersion(form.querySelector('[name="mfeVersion"]'));
 let page;
 let channel;
 
