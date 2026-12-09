@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Offer Management</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="./offer-management.css">
+    <script type="module" src="./offer-management.js"></script>
+  </head>
+  <body class="offer-management">
+    <form id="connect">
+      <p>Connect the production Offer Management UI to this DA page.</p>
+      <label for="ims-org">Adobe IMS organization ID</label>
+      <input id="ims-org" name="imsOrg" placeholder="Organization ID ending in @AdobeOrg" required>
+      <p>This must be an organization authorized for Offer Management. The organization ID is saved in this browser for this site. IMS tokens remain in memory and are sent only to Adobe's production MFE.</p>
+      <p>This wrapper loads the UI only. Universal Editor selection, highlighting, content previews, and simulation are not connected to the Experience Workspace canvas.</p>
+      <button type="submit" disabled>Open offer management</button>
+    </form>
+    <p id="status" role="status">Connecting to Experience Workspace...</p>
+    <iframe id="offer-management" title="Production Offer Management" hidden
+      sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads"></iframe>
+  </body>
+</html>

@@ -176,11 +176,47 @@ Production MFE authentication and backend access require an entitled IMS
 organization and must be verified in DA after deployment; local checks do not
 establish that end-to-end connection.
 
-### Validation
+## Offer Management
+
+The Experience Workspace wrapper at
+`/tools/plugins/offer-management/offer-management.html` follows the contextual
+experimentation plugin's DA SDK, organization form, and sandboxed iframe pattern.
+Both plugins share page-context and credential-fragment helpers in
+`tools/plugins/context.js`, but remember organization IDs separately.
+
+The public [Offer Management extension loader](https://experience.adobe.com/solutions/OneAdobe-aem-offer-management-mfe/static-assets/resources/extension.html)
+registers with Universal Editor using its UI extensibility SDK. DA does not expose
+that host protocol, so this wrapper loads the same deployment's `ue.html` UI
+entry point directly, as the contextual experimentation wrapper does. The current
+DA page, DA session token, and supplied IMS organization ID are passed via
+`#ue-data`; tokens are not stored or placed in query strings.
+
+After deploying the current code branch, add this row to the site's DA `library`
+sheet at <https://da.live/config#/sudo-buddy/frescopa26>, preserving existing rows:
+
+| title | path |
+|-------|------|
+| Offer Management | /tools/plugins/offer-management/offer-management.html |
+
+Open `https://da.live/canvas?ref=garage-week#/sudo-buddy/frescopa26/index`,
+select **Offer Management**, enter an entitled Adobe IMS organization ID, and
+choose **Open offer management**. For another branch, replace `garage-week`
+with that deployed branch. Local wrapper development uses the same `ref=local`
+library setting and `aem up` setup described above.
+
+This is a UI-loading adapter, not a Universal Editor host implementation.
+Selection, highlighting, content preview, and simulation messages are not relayed
+to the DA canvas. Unlike experimentation, loading this panel does not require the
+experimentation runtime or a preview BroadcastChannel. The MFE's authenticated
+backend operations also require compatible AEM services; a DA preview URL does
+not provide Universal Editor's AEM author servlets. Verify production
+authentication and required backend capabilities in the target environment.
+
+### Plugin validation
 
 ```sh
-node --test tests/scripts/experimentation.test.mjs tests/scripts/quick-edit.test.mjs
+node --test tests/scripts/experimentation.test.mjs tests/scripts/quick-edit.test.mjs tests/scripts/offer-management.test.mjs
 npm run lint
-npx eslint tests/scripts/experimentation.test.mjs tests/scripts/quick-edit.test.mjs
-npx stylelint "tools/plugins/contextual-experimentation/*.css"
+npx eslint tests/scripts/experimentation.test.mjs tests/scripts/quick-edit.test.mjs tests/scripts/offer-management.test.mjs
+npx stylelint "tools/plugins/contextual-experimentation/*.css" "tools/plugins/offer-management/*.css"
 ```
