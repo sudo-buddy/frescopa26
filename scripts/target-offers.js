@@ -3,9 +3,12 @@
  *
  * A slot is a block stamped with an `offer-mgmt-<8 hex>` option (e.g. "Hero (offer-mgmt-1a2b3c4d)"
  * in DA), which is the Target decision scope (mbox). Target answers with a JSON pointer offer:
- *   {"type":"om-eds-fragment","version":1,"url":"<site page>"}  -> the page replaces the slot
+ *   {"type":"om-eds-fragment","version":1,"mbox":"<slot>","url":"<site page>","path":"<source>"}
+ *                                                              -> the page replaces the slot
  *   {"type":"om-eds-default","version":1}                       -> the authored default stays
- * Anything else, a failure or a timeout keeps the authored default.
+ * Anything else, a failure or a timeout keeps the authored default. This is the product pointer
+ * (`OfferPromoteServlet`, `sites-crosswalk-offermanagement` eds-runtime); a fragment whose `mbox`
+ * names another slot is ignored. Offers created before `mbox` was written omit it and still apply.
  */
 
 export const SLOT_TOKEN = /^offer-mgmt-[0-9a-f]{8}$/;
@@ -67,9 +70,10 @@ export function hasSlots(element) {
 /**
  * Reads the first JSON pointer offer of a proposition.
  * @param {object} proposition A Target proposition
+ * @param {string} [mbox] The slot the proposition is for
  * @returns {{type: 'fragment', url: string}|{type: 'default'}|null} The offer, if supported
  */
-export function parseOffer(proposition) {
+export function parseOffer(proposition, mbox) {
   const items = Array.isArray(proposition?.items) ? proposition.items : [];
   let content = items.map((item) => item?.data?.content).find((value) => value);
   if (typeof content === 'string') {
@@ -80,6 +84,7 @@ export function parseOffer(proposition) {
     }
   }
   if (!content || typeof content !== 'object' || content.version !== 1) return null;
+  if (mbox && content.mbox !== undefined && content.mbox !== mbox) return null;
   if (content.type === OFFER_DEFAULT) return { type: 'default' };
   if (content.type === OFFER_FRAGMENT && typeof content.url === 'string') {
     return { type: 'fragment', url: content.url };
@@ -204,7 +209,7 @@ export function startTargetOffers(main, {
       const result = await decision;
       if (!result) return 'no-consent';
       const proposition = result.propositions.find((p) => p?.scope === mbox);
-      const offer = parseOffer(proposition);
+      const offer = parseOffer(proposition, mbox);
       if (!offer) return 'unchanged';
       if (offer.type === 'default') {
         reportDisplay(element, proposition, result.sendEvent);

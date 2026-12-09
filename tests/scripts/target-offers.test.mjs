@@ -25,6 +25,17 @@ test('parses fragment and default pointer offers from objects or JSON strings', 
   assert.deepEqual(parseOffer(item({ type: 'om-eds-default', version: 1 })), { type: 'default' });
 });
 
+test('ignores a pointer for another slot and keeps older pointers without mbox', () => {
+  const url = `${LIVE}/demos/variants/hero`;
+  const canonical = {
+    type: 'om-eds-fragment', version: 1, mbox: 'offer-mgmt-1a2b3c4d', url, path: '/sudo-buddy/frescopa26/demos/variants/hero',
+  };
+  assert.deepEqual(parseOffer(item(canonical), 'offer-mgmt-1a2b3c4d'), { type: 'fragment', url });
+  assert.equal(parseOffer(item(canonical), 'offer-mgmt-ffffffff'), null);
+  assert.equal(parseOffer(item({ type: 'om-eds-default', version: 1, mbox: 'offer-mgmt-1a2b3c4d' }), 'offer-mgmt-ffffffff'), null);
+  assert.deepEqual(parseOffer(item({ type: 'om-eds-fragment', version: 1, url }), 'offer-mgmt-ffffffff'), { type: 'fragment', url });
+});
+
 test('ignores unknown, unversioned, malformed or missing offers', () => {
   [
     undefined,
