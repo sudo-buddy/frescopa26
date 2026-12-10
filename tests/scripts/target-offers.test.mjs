@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  fragmentPath, isQaPreview, parseOffer, SLOT_TOKEN,
+  fragmentPath, isQaPreview, parseOffer, showsExperimentChallenger, SLOT_TOKEN,
 } from '../../scripts/target-offers.js';
 import hasConsent from '../../scripts/consent.js';
 
@@ -76,4 +76,10 @@ test('Target QA preview links are recognized by their preview token', () => {
   assert.ok(isQaPreview(`${PAGE}/demos/p?at_preview_token=abc&at_preview_index=1_1`));
   assert.equal(isQaPreview(`${PAGE}/demos/p?consent=accept`), false);
   assert.equal(isQaPreview('not a url'), false);
+});
+
+test('a slot showing a Contextual Experimentation challenger keeps it', () => {
+  assert.equal(showsExperimentChallenger({ dataset: { experiment: 'hero-test', variant: 'challenger-1' } }), true);
+  assert.equal(showsExperimentChallenger({ dataset: { experiment: 'hero-test', variant: 'control' } }), false);
+  assert.equal(showsExperimentChallenger({ dataset: {} }), false);
 });

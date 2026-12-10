@@ -299,3 +299,34 @@ test('preview transport works without enumerated frames and isolates pages and t
   assert.equal(leakedMessages, 0);
   assert.throws(() => createPreviewChannel('http://localhost:3000/index'), /same code branch/);
 });
+
+test('a fragment experiment on a block unwraps the experience block and reloads a loaded block', async () => {
+  const { decorateExperimentContent } = await import('../../scripts/experiment-loader.js');
+  const rows = [{ row: 1 }, { row: 2 }];
+  const calls = [];
+  const block = {
+    tagName: 'DIV',
+    classList: ['hero', 'offer-mgmt-14ff25b6', 'block'],
+    dataset: { blockStatus: 'loaded' },
+    children: [{ classList: ['hero'], children: rows }],
+    replaceChildren(...nodes) { this.children = nodes; },
+  };
+  const helpers = {
+    decorateMain: () => calls.push('decorateMain'),
+    loadSections: async () => calls.push('loadSections'),
+    loadBlock: async (el) => calls.push(`loadBlock:${el.dataset.blockStatus}`),
+  };
+  await decorateExperimentContent(block, helpers);
+  assert.deepEqual(block.children, rows);
+  assert.deepEqual(calls, ['loadBlock:initialized']);
+
+  const undecorated = { ...block, dataset: {}, children: [{ classList: ['hero'], children: rows }] };
+  calls.length = 0;
+  await decorateExperimentContent(undecorated, helpers);
+  assert.deepEqual(undecorated.children, rows);
+  assert.deepEqual(calls, [], 'an undecorated block is left to the normal decoration');
+
+  calls.length = 0;
+  await decorateExperimentContent({ tagName: 'MAIN' }, helpers);
+  assert.deepEqual(calls, ['decorateMain', 'loadSections']);
+});

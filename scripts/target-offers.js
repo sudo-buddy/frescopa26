@@ -68,6 +68,17 @@ export function hasSlots(element) {
 }
 
 /**
+ * A slot that a Contextual Experimentation fragment experiment is showing a challenger in keeps
+ * that challenger: one engine owns a slot at a time, and an A/B test must not be overridden.
+ * @param {Element} element The slot element
+ * @returns {boolean} true if the element shows an experiment challenger
+ */
+export function showsExperimentChallenger(element) {
+  const { experiment, variant } = element?.dataset || {};
+  return Boolean(experiment && variant && variant !== 'control');
+}
+
+/**
  * Reads the first JSON pointer offer of a proposition.
  * @param {object} proposition A Target proposition
  * @param {string} [mbox] The slot the proposition is for
@@ -219,6 +230,7 @@ export function startTargetOffers(main, {
       if (!path) return 'invalid-url';
       const fragment = await loadFragment(path);
       if (expired) return 'timeout';
+      if (showsExperimentChallenger(element)) return 'experiment';
       const shown = swap(slot, fragment);
       if (!shown) return 'empty-fragment';
       reportDisplay(shown, proposition, result.sendEvent);
@@ -226,7 +238,7 @@ export function startTargetOffers(main, {
     };
     const state = await Promise.race([apply().catch(() => 'failed'), timer]);
     element.style.visibility = '';
-    if (!['rendered', 'default', 'unchanged', 'no-consent'].includes(state)) {
+    if (!['rendered', 'default', 'unchanged', 'no-consent', 'experiment'].includes(state)) {
       logger.warn(`[target-offers] ${mbox}: ${state}`);
     }
     return { mbox, state };

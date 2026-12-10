@@ -8,6 +8,7 @@ import {
   waitForFirstImage,
   loadSection,
   loadSections,
+  loadBlock,
   loadCSS,
   buildBlock,
   readBlockConfig,
@@ -21,6 +22,7 @@ import {
   loadErrorPage,
 } from './commerce.js';
 import {
+  decorateExperimentContent,
   isAuthorPreview,
   runExperimentation,
   runExperimentationLazy,
@@ -361,10 +363,9 @@ export function decorateMain(main) {
 
 const experimentationConfig = {
   prodHost: 'main--frescopa26--sudo-buddy.aem.live',
-  decorateFunction: async (element) => {
-    decorateMain(element);
-    await loadSections(element);
-  },
+  decorateFunction: (element) => decorateExperimentContent(element, {
+    decorateMain, loadSections, loadBlock,
+  }),
 };
 
 let commerceReady = false;

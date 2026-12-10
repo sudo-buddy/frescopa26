@@ -17,6 +17,31 @@ export function hasExperiments(doc) {
 let enabled = false;
 let authoring = false;
 
+/**
+ * Decorates content the experimentation engine swapped in. A page experiment replaces <main>.
+ * A fragment experiment on one block (for example an Offer Management slot) receives the
+ * experience page's first section, which holds a single replacement block of the same type:
+ * its rows replace the slot block's rows, and an already loaded block is loaded again.
+ * @param {Element} element The element the engine replaced
+ * @param {{decorateMain: Function, loadSections: Function, loadBlock: Function}} helpers
+ */
+export async function decorateExperimentContent(element, helpers) {
+  const { decorateMain, loadSections, loadBlock } = helpers;
+  if (element.tagName === 'MAIN') {
+    decorateMain(element);
+    await loadSections(element);
+    return;
+  }
+  const [inner, ...rest] = element.children;
+  if (inner && !rest.length && inner.classList[0] && inner.classList[0] === element.classList[0]) {
+    element.replaceChildren(...inner.children);
+  }
+  if (element.dataset.blockStatus) {
+    element.dataset.blockStatus = 'initialized';
+    await loadBlock(element);
+  }
+}
+
 export async function runExperimentation(doc, options) {
   authoring = isAuthorPreview(window.location.href, window.parent !== window);
   enabled = authoring || hasExperiments(doc);
