@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Offer Management Demo</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="./offer-management.css">
+    <script type="module" src="./offer-management.js"></script>
+  </head>
+  <body class="offer-management">
+    <aside class="demo-notice" aria-label="Demo mode">
+      <strong>Demo mode: mock data</strong>
+      <p>Activities and audiences are sample data, not live Adobe Target data. Canvas selection, highlighting, content previews, and simulation are not connected.</p>
+    </aside>
+    <form id="connect">
+      <p>Open the production-hosted Offer Management UI with its built-in mock data for this DA page.</p>
+      <label for="ims-org">Adobe IMS organization ID</label>
+      <input id="ims-org" name="imsOrg" placeholder="Organization ID ending in @AdobeOrg" required>
+      <p>The organization ID is saved in this browser for this site. IMS tokens remain in memory and are sent only to Adobe's production MFE. Demo mode does not connect to your organization's live Offer Management data.</p>
+      <button type="submit" disabled>Open offer management demo</button>
+    </form>
+    <p id="status" role="status">Connecting to Experience Workspace...</p>
+    <iframe id="offer-management" title="Offer Management Demo (Mock Data)" hidden
+      sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads"></iframe>
+  </body>
+</html>
