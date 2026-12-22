@@ -31,7 +31,7 @@ function remember(input, key, isValid) {
   }
   input.form.addEventListener('submit', () => {
     const value = input.value.trim();
-    if (!isValid(value)) return;
+    if (input.readOnly || !isValid(value)) return;
     try {
       window.localStorage.setItem(key, value);
     } catch {
@@ -45,12 +45,14 @@ export function rememberImsOrganization(input) {
 }
 
 /**
- * Prefills the organization DA shares through its SDK (`imsOrg`), preferring it over a
- * remembered one. It is not persisted; older hosts without the field keep the form value.
+ * Uses the organization DA shares through its SDK (`imsOrg`) in place of a remembered one and
+ * locks the field so it cannot be changed or persisted. Older hosts keep the editable form value.
  */
 export function useHostImsOrganization(input, imsOrg) {
   const value = typeof imsOrg === 'string' ? imsOrg.trim() : '';
-  if (IMS_ORG_PATTERN.test(value)) input.value = value;
+  if (!IMS_ORG_PATTERN.test(value)) return;
+  input.value = value;
+  input.readOnly = true;
 }
 
 /**

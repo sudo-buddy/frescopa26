@@ -90,9 +90,11 @@ test('the DA host organization replaces a remembered one only when valid', () =>
   [undefined, '', 'not-an-org', 42].forEach((imsOrg) => {
     useHostImsOrganization(input, imsOrg);
     assert.equal(input.value, '123ABC@AdobeOrg');
+    assert.notEqual(input.readOnly, true);
   });
   useHostImsOrganization(input, ` ${ORG} `);
   assert.equal(input.value, ORG);
+  assert.equal(input.readOnly, true);
 });
 
 test('only messages from the Offer Management frame are accepted', () => {
