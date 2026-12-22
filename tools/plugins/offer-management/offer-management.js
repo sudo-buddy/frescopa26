@@ -13,6 +13,7 @@ import {
   rememberImsOrganization,
   toResponse,
   toSelectors,
+  useHostImsOrganization,
 } from './context.js';
 
 const form = document.querySelector('#connect');
@@ -96,6 +97,7 @@ async function init() {
   const host = await sdk;
   page = getPageContext(host.context);
   if (!host.token) throw new Error('Sign in to DA, then reopen this panel.');
+  useHostImsOrganization(form.querySelector('[name="imsOrg"]'), host.imsOrg);
   channel = createPreviewChannel(page.pageUrl);
   channel.onmessage = (event) => {
     const request = pending.get(event.data?.requestId);

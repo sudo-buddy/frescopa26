@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   MFE_ORIGIN, OM_SERVLET_URL, DEFAULT_MFE_VERSION, getMfeUrl, getServletPageUrl, isMfeMessage,
-  toResponse, toSelectors,
+  toResponse, toSelectors, useHostImsOrganization,
 } from '../../tools/plugins/offer-management/context.js';
 import { detectActivityScopes, resolveSelectorLabels } from '../../scripts/offer-management-preview.js';
 
@@ -83,6 +83,16 @@ test('MFE URL requires a token and a valid IMS organization', () => {
   assert.throws(() => getMfeUrl({
     pageUrl: ORIGIN, origin: ORIGIN, token: 't', imsOrg: 'not-an-org',
   }));
+});
+
+test('the DA host organization replaces a remembered one only when valid', () => {
+  const input = { value: '123ABC@AdobeOrg' };
+  [undefined, '', 'not-an-org', 42].forEach((imsOrg) => {
+    useHostImsOrganization(input, imsOrg);
+    assert.equal(input.value, '123ABC@AdobeOrg');
+  });
+  useHostImsOrganization(input, ` ${ORG} `);
+  assert.equal(input.value, ORG);
 });
 
 test('only messages from the Offer Management frame are accepted', () => {

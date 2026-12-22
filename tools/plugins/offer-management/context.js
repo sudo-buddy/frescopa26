@@ -45,6 +45,15 @@ export function rememberImsOrganization(input) {
 }
 
 /**
+ * Prefills the organization DA shares through its SDK (`imsOrg`), preferring it over a
+ * remembered one. It is not persisted; older hosts without the field keep the form value.
+ */
+export function useHostImsOrganization(input, imsOrg) {
+  const value = typeof imsOrg === 'string' ? imsOrg.trim() : '';
+  if (IMS_ORG_PATTERN.test(value)) input.value = value;
+}
+
+/**
  * Builds the Offer Management MFE URL. The MFE reads its host context from the
  * `ue-data` fragment, so the token never reaches a server log or query string.
  * Experience Workspace pages have no AEM author to serve the Offer Management
