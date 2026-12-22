@@ -298,6 +298,43 @@ test('remembered organization opens CE with the DA token once and can be changed
   assert.equal(ui.frame.mounts, 2);
 });
 
+test('DA host organization opens CE without the form and falls back when unusable', async (t) => {
+  const opened = connectionElements('');
+  const createMfeUrl = t.mock.fn(() => `${MFE_ORIGIN}/test`);
+  await setupExperimentationConnection({
+    ...opened, requestConfig: async () => {}, createMfeUrl, hostImsOrg: ' 789ABC@AdobeOrg ',
+  });
+  assert.equal(opened.form.hidden, true);
+  assert.equal(opened.frame.hidden, false);
+  assert.equal(opened.changeButton.hidden, false);
+
+  const remembered = connectionElements('123ABC@AdobeOrg');
+  await setupExperimentationConnection({
+    ...remembered, requestConfig: async () => {}, createMfeUrl, hostImsOrg: '456DEF@AdobeOrg',
+  });
+  assert.deepEqual(createMfeUrl.mock.calls.map(({ arguments: args }) => args[0]), [
+    '789ABC@AdobeOrg', '456DEF@AdobeOrg',
+  ]);
+
+  await Promise.all([undefined, '', 'invalid', 42].map(async (hostImsOrg) => {
+    const fallback = connectionElements('123ABC@AdobeOrg');
+    const urls = [];
+    await setupExperimentationConnection({
+      ...fallback,
+      requestConfig: async () => {},
+      createMfeUrl: (imsOrg) => { urls.push(imsOrg); return `${MFE_ORIGIN}/test`; },
+      hostImsOrg,
+    });
+    assert.deepEqual(urls, ['123ABC@AdobeOrg']);
+
+    const firstUse = connectionElements('');
+    await setupExperimentationConnection({
+      ...firstUse, requestConfig: async () => {}, createMfeUrl, hostImsOrg,
+    });
+    assert.equal(firstUse.form.hidden, false);
+  }));
+});
+
 test('missing or invalid organization keeps first-use setup available', async (t) => {
   await Promise.all(['', 'invalid'].map(async (value) => {
     const ui = connectionElements(value);

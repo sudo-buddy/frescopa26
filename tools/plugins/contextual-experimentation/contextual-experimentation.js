@@ -102,6 +102,7 @@ async function init() {
     changeButton,
     showFrame,
     hideFrame,
+    hostImsOrg: host.imsOrg,
     requestConfig: async () => {
       latestConfig = await requestPreview('config');
     },

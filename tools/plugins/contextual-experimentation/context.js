@@ -23,8 +23,14 @@ export function rememberImsOrganization(input) {
 
 export async function setupExperimentationConnection({
   form, status, button, changeButton, requestConfig, createMfeUrl, showFrame, hideFrame,
+  hostImsOrg,
 }) {
   const input = form.querySelector('[name="imsOrg"]');
+  // DA hosts that share the signed-in organization take precedence over a remembered one.
+  // It is not persisted: only a manual form submission is remembered.
+  if (typeof hostImsOrg === 'string' && IMS_ORG_PATTERN.test(hostImsOrg.trim())) {
+    input.value = hostImsOrg.trim();
+  }
   let connecting = false;
   const connect = async () => {
     if (connecting) return;
