@@ -231,6 +231,10 @@ test('organization input remembers valid submissions and prefills later forms', 
   reopened.value = 'invalid';
   reopened.form.dispatchEvent(new Event('submit'));
   assert.deepEqual([...values.values()], ['456DEF@AdobeOrg']);
+  reopened.value = '789ABC@AdobeOrg';
+  reopened.readOnly = true;
+  reopened.form.dispatchEvent(new Event('submit'));
+  assert.deepEqual([...values.values()], ['456DEF@AdobeOrg']);
 
   values.forEach((value, key) => values.set(key, 'invalid'));
   const invalidSaved = { value: '', form: new EventTarget() };
@@ -298,7 +302,7 @@ test('remembered organization opens CE with the DA token once and can be changed
   assert.equal(ui.frame.mounts, 2);
 });
 
-test('DA host organization opens CE without the form and falls back when unusable', async (t) => {
+test('DA host organization opens CE without the form, cannot be changed, and falls back when unusable', async (t) => {
   const opened = connectionElements('');
   const createMfeUrl = t.mock.fn(() => `${MFE_ORIGIN}/test`);
   await setupExperimentationConnection({
@@ -306,7 +310,8 @@ test('DA host organization opens CE without the form and falls back when unusabl
   });
   assert.equal(opened.form.hidden, true);
   assert.equal(opened.frame.hidden, false);
-  assert.equal(opened.changeButton.hidden, false);
+  assert.equal(opened.changeButton.hidden, true);
+  assert.equal(opened.input.readOnly, true);
 
   const remembered = connectionElements('123ABC@AdobeOrg');
   await setupExperimentationConnection({
@@ -326,6 +331,8 @@ test('DA host organization opens CE without the form and falls back when unusabl
       hostImsOrg,
     });
     assert.deepEqual(urls, ['123ABC@AdobeOrg']);
+    assert.equal(fallback.changeButton.hidden, false);
+    assert.notEqual(fallback.input.readOnly, true);
 
     const firstUse = connectionElements('');
     await setupExperimentationConnection({

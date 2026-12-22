@@ -100,6 +100,11 @@ page URL, IMS organization, token, production environment, and UI preferences.
 Keep tokens out of query strings, storage, logs, screenshots of developer
 tools, and repository artifacts.
 
+When the DA SDK supplies `imsOrg` (`const { token, imsOrg } = await DA_SDK;`), it
+is authoritative: connect automatically with it, keep the field read-only, hide
+**Change Adobe organization**, and never persist it. Hosts that omit `imsOrg`
+use the remembered flow below.
+
 The connection form remembers only valid submitted organization IDs under
 `da:contextual-experimentation:ims-org` in origin-scoped localStorage. Once the DA
 SDK supplies the current session token, automatically connect with a valid saved

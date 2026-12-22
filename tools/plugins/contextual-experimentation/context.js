@@ -12,7 +12,7 @@ export function rememberImsOrganization(input) {
   }
   input.form.addEventListener('submit', () => {
     const imsOrg = input.value.trim();
-    if (!IMS_ORG_PATTERN.test(imsOrg)) return;
+    if (input.readOnly || !IMS_ORG_PATTERN.test(imsOrg)) return;
     try {
       window.localStorage.setItem(IMS_ORG_STORAGE_KEY, imsOrg);
     } catch {
@@ -26,10 +26,13 @@ export async function setupExperimentationConnection({
   hostImsOrg,
 }) {
   const input = form.querySelector('[name="imsOrg"]');
-  // DA hosts that share the signed-in organization take precedence over a remembered one.
-  // It is not persisted: only a manual form submission is remembered.
-  if (typeof hostImsOrg === 'string' && IMS_ORG_PATTERN.test(hostImsOrg.trim())) {
-    input.value = hostImsOrg.trim();
+  // The organization DA shares for the signed-in session is authoritative: it replaces a
+  // remembered one, cannot be changed in the panel, and is not persisted.
+  const hostOrg = typeof hostImsOrg === 'string' ? hostImsOrg.trim() : '';
+  const orgFromHost = IMS_ORG_PATTERN.test(hostOrg);
+  if (orgFromHost) {
+    input.value = hostOrg;
+    input.readOnly = true;
   }
   let connecting = false;
   const connect = async () => {
@@ -44,7 +47,7 @@ export async function setupExperimentationConnection({
       showFrame(createMfeUrl(input.value.trim()));
       form.hidden = true;
       status.hidden = true;
-      changeButton.hidden = false;
+      changeButton.hidden = orgFromHost;
     } catch (error) {
       form.hidden = false;
       hideFrame();
