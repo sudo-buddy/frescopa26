@@ -88,11 +88,11 @@ test('MFE URL requires a token and a valid IMS organization', () => {
 test('the DA host organization replaces a remembered one only when valid', () => {
   const input = { value: '123ABC@AdobeOrg' };
   [undefined, '', 'not-an-org', 42].forEach((imsOrg) => {
-    useHostImsOrganization(input, imsOrg);
+    assert.equal(useHostImsOrganization(input, imsOrg), false);
     assert.equal(input.value, '123ABC@AdobeOrg');
     assert.notEqual(input.readOnly, true);
   });
-  useHostImsOrganization(input, ` ${ORG} `);
+  assert.equal(useHostImsOrganization(input, ` ${ORG} `), true);
   assert.equal(input.value, ORG);
   assert.equal(input.readOnly, true);
 });

@@ -97,7 +97,9 @@ async function init() {
   const host = await sdk;
   page = getPageContext(host.context);
   if (!host.token) throw new Error('Sign in to DA, then reopen this panel.');
-  useHostImsOrganization(form.querySelector('[name="imsOrg"]'), host.imsOrg);
+  if (useHostImsOrganization(form.querySelector('[name="imsOrg"]'), host.imsOrg)) {
+    document.querySelector('#org-field').hidden = true;
+  }
   channel = createPreviewChannel(page.pageUrl);
   channel.onmessage = (event) => {
     const request = pending.get(event.data?.requestId);

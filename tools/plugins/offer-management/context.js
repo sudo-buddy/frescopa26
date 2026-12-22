@@ -47,12 +47,14 @@ export function rememberImsOrganization(input) {
 /**
  * Uses the organization DA shares through its SDK (`imsOrg`) in place of a remembered one and
  * locks the field so it cannot be changed or persisted. Older hosts keep the editable form value.
+ * Returns whether the host organization is in use, so the caller can hide the field.
  */
 export function useHostImsOrganization(input, imsOrg) {
   const value = typeof imsOrg === 'string' ? imsOrg.trim() : '';
-  if (!IMS_ORG_PATTERN.test(value)) return;
+  if (!IMS_ORG_PATTERN.test(value)) return false;
   input.value = value;
   input.readOnly = true;
+  return true;
 }
 
 /**
